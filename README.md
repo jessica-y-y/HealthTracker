@@ -88,3 +88,6 @@ O mesmo frontend React vira um app Android com Capacitor, sem reescrever a inter
 - Chave de criptografia no app: derivada da assinatura de uma mensagem fixa (só o dono da carteira consegue gerar). No site continua derivada do endereço, para os registros já salvos no navegador continuarem legíveis
 - Anexos (IPFS/Pinata): desativados no app, porque qualquer chave embutida no APK pode ser extraída. Voltam quando houver um servidor guardando a chave
 - Os dados do app ficam no armazenamento do próprio app; registros salvos no navegador não aparecem nele
+
+## App Android nativo (Kotlin)
+Nova versão do HealthTracker, focada em registro diário de alimentação, água e sono, com dados cifrados no aparelho e sem blockchain nesta etapa. Código e documentação em [`android-nativo`](android-nativo/README.md).

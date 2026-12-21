@@ -39,10 +39,10 @@ class DadosCompartilhados(
             add(
                 Secao(
                     "Alimentação",
-                    listOf("Média por dia com registro (${dias.size} dias):") + Nutriente.entries.mapNotNull { n ->
+                    listOf("Média por dia com registro (${contar(dias.size, "dia", "dias")}):") + Nutriente.entries.mapNotNull { n ->
                         if (alimentos.none { n in it.nutrientes }) return@mapNotNull null
                         val semDado = alimentos.count { n !in it.nutrientes }
-                        val aviso = if (semDado > 0) " (no mínimo; $semDado itens sem este dado)" else ""
+                        val aviso = if (semDado > 0) " (no mínimo; ${contar(semDado, "item", "itens")} sem este dado)" else ""
                         val media = alimentos.sumOf { it.nutrientes[n] ?: 0.0 } / dias.size
                         "${n.rotulo}: ${numero(media)} ${n.unidade}$aviso"
                     },
@@ -58,7 +58,7 @@ class DadosCompartilhados(
             add(
                 Secao(
                     "Água",
-                    listOf("Média por dia com registro (${dias.size} dias): ${numero(aguas.sumOf { it.ml } / 1000.0 / dias.size)} L"),
+                    listOf("Média por dia com registro (${contar(dias.size, "dia", "dias")}): ${numero(aguas.sumOf { it.ml } / 1000.0 / dias.size)} L"),
                     dias.toSortedMap().map { (dia, r) ->
                         "${LocalDate.parse(dia).formatoBr()}  ${numero(r.sumOf { it.ml } / 1000.0)} L"
                     },
@@ -71,7 +71,7 @@ class DadosCompartilhados(
             add(
                 Secao(
                     "Sono",
-                    listOf("Média por dia com registro (${porDia.size} dias): ${duracao(porDia.values.average())}"),
+                    listOf("Média por dia com registro (${contar(porDia.size, "dia", "dias")}): ${duracao(porDia.values.average())}"),
                     porDia.map { (dia, horas) -> "${LocalDate.parse(dia).formatoBr()}  ${duracao(horas)}" },
                 ),
             )

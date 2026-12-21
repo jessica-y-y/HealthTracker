@@ -80,4 +80,10 @@ class IntegridadeEBackupTest {
         assertFalse("Arroz" in texto)
         assertFalse("FEMININO" in texto)
     }
+
+    @Test fun `leitura recusa conteudo acima do limite`() {
+        val dados = ByteArray(40_000) { it.toByte() }
+        assertArrayEquals(dados, dados.inputStream().lerAte(40_000))
+        assertThrows(ErroBackup.ArquivoInvalido::class.java) { dados.inputStream().lerAte(39_999) }
+    }
 }

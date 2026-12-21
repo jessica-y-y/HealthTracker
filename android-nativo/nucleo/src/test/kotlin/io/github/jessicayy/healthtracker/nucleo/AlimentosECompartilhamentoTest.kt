@@ -33,6 +33,20 @@ class AlimentosECompartilhamentoTest {
         assertFalse(Nutriente.CALCIO in lido.por100g)
     }
 
+    @Test fun `base oficial separa nao aplicavel de sem dado`() {
+        assertEquals(597, BaseTaco.alimentos.size)
+        val porChave = BaseTaco.alimentos.associateBy { it.chave }
+        val arroz = porChave.getValue("taco:3")
+        assertEquals("Arroz, tipo 1, cozido", arroz.nome)
+        assertEquals(128.0, arroz.por100g.getValue(Nutriente.ENERGIA), 0.0)
+        assertEquals(1.56, arroz.por100g.getValue(Nutriente.FIBRA), 0.0)
+        // Leite integral: fibra não se aplica (zero); proteína está em reavaliação (sem dado)
+        val leite = porChave.getValue("taco:458").por100g
+        assertEquals(0.0, leite.getValue(Nutriente.FIBRA), 0.0)
+        assertFalse(Nutriente.PROTEINA in leite)
+        assertEquals("Arroz, tipo 1, cozido", BuscaAlimentos(BaseTaco.alimentos).buscar("arroz cozido").first().nome)
+    }
+
     @Test fun `open food facts converte minerais para miligramas`() {
         val resposta = """{"status":1,"product":{"product_name":"Biscoito","brands":"Marca A, Outra",
             "serving_quantity":"30","nutriments":{"energy-kcal_100g":450,"sodium_100g":0.4,"calcium_100g":0.12,"fiber_100g":"3.5"}}}"""

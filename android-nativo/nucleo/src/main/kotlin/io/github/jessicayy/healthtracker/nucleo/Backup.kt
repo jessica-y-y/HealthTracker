@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.nio.ByteBuffer
 import java.security.GeneralSecurityException
 import java.security.SecureRandom
@@ -121,8 +122,21 @@ object CifraBackup {
 
     private fun descomprimir(dados: ByteArray): ByteArray =
         GZIPInputStream(ByteArrayInputStream(dados)).use { entrada ->
-            entrada.readNBytes(TAMANHO_MAXIMO + 1).also {
-                if (it.size > TAMANHO_MAXIMO) throw ErroBackup.ArquivoInvalido()
-            }
+            entrada.lerAte(TAMANHO_MAXIMO)
         }
+}
+
+/**
+ * Lê tudo, recusando conteúdo acima do limite para não esgotar a memória.
+ * Substitui InputStream.readNBytes, que só existe a partir do Android 13.
+ */
+fun InputStream.lerAte(limite: Int): ByteArray {
+    val saida = ByteArrayOutputStream()
+    val bloco = ByteArray(16 * 1024)
+    while (true) {
+        val lidos = read(bloco)
+        if (lidos < 0) return saida.toByteArray()
+        if (saida.size() + lidos > limite) throw ErroBackup.ArquivoInvalido()
+        saida.write(bloco, 0, lidos)
+    }
 }

@@ -1,0 +1,70 @@
+# Compila e testa o app Android nativo (pasta android-nativo).
+#
+# O APK de teste sai como artefato "healthtracker-nativo-debug-apk", no fim da página da execução.
+# Não publica nada na Play Store nem mexe no site.
+
+name: Android nativo
+
+on:
+  push:
+    paths: ["android-nativo/**", ".github/workflows/android-nativo.yml"]
+  pull_request:
+    paths: ["android-nativo/**", ".github/workflows/android-nativo.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Testes, lint e APK de debug
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-nativo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: ./gradlew :nucleo:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: healthtracker-nativo-debug-apk
+          path: android-nativo/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+
+  aparelho:
+    name: Testes em emulador (API ${{ matrix.api }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 30 é a versão mínima aceita pelo app
+        api: [30, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      # Libera a aceleração de hardware para o emulador
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          working-directory: android-nativo
+          script: ./gradlew :app:connectedDebugAndroidTest
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: relatorio-emulador-${{ matrix.api }}
+          path: android-nativo/app/build/reports/androidTests

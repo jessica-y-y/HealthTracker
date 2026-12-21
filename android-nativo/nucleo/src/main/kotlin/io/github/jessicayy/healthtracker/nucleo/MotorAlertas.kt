@@ -200,6 +200,9 @@ fun numero(valor: Double): String = NumberFormat.getNumberInstance(PT_BR).apply 
     roundingMode = RoundingMode.HALF_UP
 }.format(valor)
 
+fun contar(quantidade: Int, singular: String, plural: String): String =
+    "$quantidade ${if (quantidade == 1) singular else plural}"
+
 fun duracao(horas: Double): String {
     val minutos = Math.round(horas * 60)
     return "${minutos / 60} h ${"%02d".format(minutos % 60)} min"

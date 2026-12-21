@@ -30,7 +30,7 @@ data class ReferenciaSono(
  * - Nutriente com necessidade média estimada (EAR): sinaliza abaixo da EAR. A própria
  *   publicação orienta não usar a recomendação (RDA) para avaliar o consumo de uma pessoa.
  * - Nutriente ou água só com ingestão adequada (AI): sinaliza abaixo de 75% da AI.
- *   Esta margem é uma escolha do produto e precisa de validação por nutricionista.
+ *   Esta margem é uma escolha do produto e não consta das publicações.
  */
 object Referencias {
     const val MARGEM_AI = 0.75

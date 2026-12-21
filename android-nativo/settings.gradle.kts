@@ -18,3 +18,6 @@ rootProject.name = "HealthTracker"
 
 // nucleo: regras em Kotlin puro, sem Android, testáveis em qualquer máquina
 include(":nucleo")
+
+// app: interface, banco cifrado e integrações do Android
+include(":app")
