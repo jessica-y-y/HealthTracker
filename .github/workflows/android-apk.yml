@@ -38,10 +38,6 @@ jobs:
     defaults:
       run:
         working-directory: frontend
-    env:
-      # Project ID público do WalletConnect (Reown). Fica em
-      # Settings > Secrets and variables > Actions > Variables.
-      VITE_WALLETCONNECT_PROJECT_ID: ${{ vars.WALLETCONNECT_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v4
 
@@ -60,13 +56,10 @@ jobs:
       # O runner ubuntu-latest já vem com o Android SDK instalado (ANDROID_HOME);
       # o Gradle baixa sozinho a plataforma que faltar.
 
-      - name: Avisa se o Project ID não foi configurado
-        if: env.VITE_WALLETCONNECT_PROJECT_ID == ''
-        run: echo "::warning::WALLETCONNECT_PROJECT_ID não configurado. O APK abre, mas não conecta a carteira."
-
       - run: npm ci
 
-      # Build web no modo android (caminho relativo, sem JWT da Pinata)
+      # Build web no modo android (caminho relativo, sem JWT da Pinata).
+      # O Project ID do WalletConnect vem de frontend/.env.android.
       - run: npm run build:android
 
       # Copia o build para o projeto Android e registra os plugins
