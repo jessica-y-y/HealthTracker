@@ -57,7 +57,8 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      # O runner ubuntu-latest já vem com o Android SDK instalado (ANDROID_HOME);
+      # o Gradle baixa sozinho a plataforma que faltar.
 
       - name: Avisa se o Project ID não foi configurado
         if: env.VITE_WALLETCONNECT_PROJECT_ID == ''
