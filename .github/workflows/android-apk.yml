@@ -1,0 +1,76 @@
+# Gera o APK de teste do HealthTracker (Android, via Capacitor).
+#
+# Roda a cada push na branch android-capacitor e também pode ser disparado
+# à mão (aba Actions > "APK Android" > Run workflow).
+# O APK sai como artefato do workflow: abra a execução e baixe
+# "healthtracker-debug-apk" no fim da página.
+#
+# Não publica nada: não mexe no site do GitHub Pages nem na Play Store.
+
+name: APK Android
+
+on:
+  push:
+    branches: [android-capacitor]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contrato:
+    name: Testes do contrato (Hardhat)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx hardhat test
+
+  apk:
+    name: Build do APK de debug
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # Capacitor 8 exige Java 21
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # O runner ubuntu-latest já vem com o Android SDK instalado (ANDROID_HOME);
+      # o Gradle baixa sozinho a plataforma que faltar.
+
+      - run: npm ci
+
+      # Build web no modo android (caminho relativo, sem JWT da Pinata).
+      # O Project ID do WalletConnect vem de frontend/.env.android.
+      - run: npm run build:android
+
+      # Copia o build para o projeto Android e registra os plugins
+      - run: npx cap sync android
+
+      - name: Compila o APK de debug
+        working-directory: frontend/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: healthtracker-debug-apk
+          path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">HealthTracker</string>
+    <string name="title_activity_main">HealthTracker</string>
+    <string name="package_name">io.github.jessicayy.healthtracker</string>
+    <string name="custom_url_scheme">io.github.jessicayy.healthtracker</string>
+</resources>

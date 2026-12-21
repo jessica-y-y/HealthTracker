@@ -28,7 +28,7 @@ const ETAPAS = [
   "Finalizando...",
 ];
 
-export function FormularioConsulta({ conta, contrato, aoSalvar }) {
+export function FormularioConsulta({ conta, materialChave, contrato, aoSalvar }) {
   const [form, setForm]     = useState(FORM_VAZIO);
   const [arquivos, setArquivos] = useState([]);
   const [status, setStatus] = useState(null);
@@ -82,7 +82,7 @@ export function FormularioConsulta({ conta, contrato, aoSalvar }) {
         setStatus({ tipo: "info", msg: `Enviando ${arquivos.length} arquivo(s) para IPFS...` });
 
         for (const arq of arquivos) {
-          const resultado = await uploadArquivoCriptografado(arq, conta, PINATA_JWT);
+          const resultado = await uploadArquivoCriptografado(arq, materialChave, PINATA_JWT);
           metaAnexos.push({
             nome: arq.name,
             cid: resultado.cid,
@@ -100,7 +100,7 @@ export function FormularioConsulta({ conta, contrato, aoSalvar }) {
       setEtapa(2);
       setStatus({ tipo: "info", msg: "Criptografando dados completos..." });
 
-      const dadoCifrado = await encrypt(payload, conta);
+      const dadoCifrado = await encrypt(payload, materialChave);
       const hashConteudo = await sha256(dadoCifrado);
 
       // ── Etapa 3: Solicita assinatura na MetaMask ─────────────────────

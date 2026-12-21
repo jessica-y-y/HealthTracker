@@ -20,32 +20,18 @@
 const PINATA_UPLOAD_URL = "https://api.pinata.cloud/pinning/pinFileToIPFS";
 const PINATA_GATEWAY    = "https://gateway.pinata.cloud/ipfs";
 
-const SALT       = new TextEncoder().encode("healthtracker_v1_salt_2024");
-const ITERACOES  = 100_000;
-
-/** Deriva chave AES-256 — mesma lógica do crypto.js */
-async function derivarChave(enderecoWallet) {
-  const material = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(enderecoWallet.toLowerCase()),
-    { name: "PBKDF2" }, false, ["deriveKey"]
-  );
-  return crypto.subtle.deriveKey(
-    { name: "PBKDF2", salt: SALT, iterations: ITERACOES, hash: "SHA-256" },
-    material,
-    { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
-  );
-}
+import { Capacitor } from "@capacitor/core";
+import { derivarChave } from "./crypto.js";
 
 /**
  * Criptografa um arquivo e faz upload para IPFS via Pinata.
  *
  * @param {File}   arquivo         Arquivo selecionado pelo usuário
- * @param {string} enderecoWallet  Endereço MetaMask (para derivar a chave)
+ * @param {string} materialChave   Material de chave da wallet (endereço no site, assinatura no app)
  * @param {string} pinataJwt       JWT da Pinata (do .env do frontend)
  * @returns {{ cid, cidHash, urlGateway }}
  */
-export async function uploadArquivoCriptografado(arquivo, enderecoWallet, pinataJwt) {
+export async function uploadArquivoCriptografado(arquivo, materialChave, pinataJwt) {
   if (!pinataJwt) {
     throw new Error(
       "VITE_PINATA_JWT não configurado. " +
@@ -57,7 +43,7 @@ export async function uploadArquivoCriptografado(arquivo, enderecoWallet, pinata
   const buffer = await arquivo.arrayBuffer();
 
   // 2. Criptografa o arquivo antes do upload
-  const chave = await derivarChave(enderecoWallet);
+  const chave = await derivarChave(materialChave);
   const iv    = crypto.getRandomValues(new Uint8Array(12));
   const cifrado = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv }, chave, buffer
@@ -110,10 +96,10 @@ export async function uploadArquivoCriptografado(arquivo, enderecoWallet, pinata
  * Baixa e descriptografa um arquivo do IPFS.
  *
  * @param {string} cid             CID IPFS do arquivo
- * @param {string} enderecoWallet  Endereço MetaMask (para derivar a chave)
+ * @param {string} materialChave   Material de chave da wallet (endereço no site, assinatura no app)
  * @param {string} nomeArquivo     Nome para o download
  */
-export async function baixarArquivoDecriptografado(cid, enderecoWallet, nomeArquivo) {
+export async function baixarArquivoDecriptografado(cid, materialChave, nomeArquivo) {
   const resposta = await fetch(`${PINATA_GATEWAY}/${cid}`);
   if (!resposta.ok) throw new Error("Arquivo não encontrado no IPFS");
 
@@ -121,16 +107,43 @@ export async function baixarArquivoDecriptografado(cid, enderecoWallet, nomeArqu
   const iv          = combinado.slice(0, 12);
   const ciphertext  = combinado.slice(12);
 
-  const chave = await derivarChave(enderecoWallet);
+  const chave = await derivarChave(materialChave);
   const decifrado = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv }, chave, ciphertext
   );
+
+  const nome = nomeArquivo || "arquivo_saude";
+
+  // No app Android não existe "download" de navegador: o arquivo é gravado
+  // no cache do app e entregue à folha de compartilhamento do Android,
+  // de onde a pessoa abre, salva ou envia para outro app.
+  if (Capacitor.isNativePlatform()) {
+    const { Filesystem, Directory } = await import("@capacitor/filesystem");
+    const { Share } = await import("@capacitor/share");
+    const { uri } = await Filesystem.writeFile({
+      path: nome,
+      data: bytesParaBase64(new Uint8Array(decifrado)),
+      directory: Directory.Cache,
+    });
+    await Share.share({ title: nome, url: uri });
+    return;
+  }
 
   // Força o download no browser
   const url = URL.createObjectURL(new Blob([decifrado]));
   const a   = document.createElement("a");
   a.href     = url;
-  a.download = nomeArquivo || "arquivo_saude";
+  a.download = nome;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+/** Converte bytes em base64 em blocos, para não estourar a pilha com arquivos grandes. */
+function bytesParaBase64(bytes) {
+  let binario = "";
+  const BLOCO = 0x8000;
+  for (let i = 0; i < bytes.length; i += BLOCO) {
+    binario += String.fromCharCode(...bytes.subarray(i, i + BLOCO));
+  }
+  return btoa(binario);
 }
