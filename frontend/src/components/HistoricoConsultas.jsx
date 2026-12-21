@@ -4,7 +4,7 @@ import { carregarLocal } from "../utils/storage.js";
 import { baixarArquivoDecriptografado } from "../utils/ipfs.js";
 import { ethers } from "ethers";
 
-export function HistoricoConsultas({ conta, contrato, chaveRecarga }) {
+export function HistoricoConsultas({ conta, materialChave, contrato, chaveRecarga }) {
   const [consultas, setConsultas] = useState([]);
   const [expandida, setExpandida] = useState(null);
   const [verificando, setVerificando] = useState(null);
@@ -12,8 +12,8 @@ export function HistoricoConsultas({ conta, contrato, chaveRecarga }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (conta && contrato) carregarHistorico();
-  }, [conta, contrato, chaveRecarga]);
+    if (conta && materialChave && contrato) carregarHistorico();
+  }, [conta, materialChave, contrato, chaveRecarga]);
 
   const carregarHistorico = async () => {
     setLoading(true);
@@ -29,7 +29,7 @@ export function HistoricoConsultas({ conta, contrato, chaveRecarga }) {
 
         if (rawLocal) {
           try {
-            dadosDecifrados = await decrypt(rawLocal, conta);
+            dadosDecifrados = await decrypt(rawLocal, materialChave);
           } catch {
             // Chave diferente (outro dispositivo) — mostra só dados on-chain
           }
@@ -182,7 +182,7 @@ export function HistoricoConsultas({ conta, contrato, chaveRecarga }) {
                         <p style={s.subtitulo}>Anexos</p>
                         {d.anexos.map((a, i) => (
                           <button key={i} style={s.btnAnexo}
-                            onClick={() => baixarArquivoDecriptografado(a.cid, conta, a.nome)}>
+                            onClick={() => baixarArquivoDecriptografado(a.cid, materialChave, a.nome)}>
                             📄 {a.nome} — baixar e descriptografar
                           </button>
                         ))}

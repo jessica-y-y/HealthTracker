@@ -77,3 +77,14 @@ Camada: Mecanismo
 
 
 
+
+
+## App Android (Capacitor)
+O mesmo frontend React vira um app Android com Capacitor, sem reescrever a interface.
+
+- Build do app: `cd frontend && npm run cap:sync` (gera o build web no modo android e copia para `frontend/android`)
+- APK de teste: gerado pelo GitHub Actions (workflow "APK Android"), baixado como artefato `healthtracker-debug-apk`
+- Carteira: no app a conexão usa WalletConnect (Reown), que abre o app da MetaMask no celular. Requer a variável `WALLETCONNECT_PROJECT_ID` no repositório
+- Chave de criptografia no app: derivada da assinatura de uma mensagem fixa (só o dono da carteira consegue gerar). No site continua derivada do endereço, para os registros já salvos no navegador continuarem legíveis
+- Anexos (IPFS/Pinata): desativados no app, porque qualquer chave embutida no APK pode ser extraída. Voltam quando houver um servidor guardando a chave
+- Os dados do app ficam no armazenamento do próprio app; registros salvos no navegador não aparecem nele

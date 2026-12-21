@@ -5,7 +5,7 @@ import { HistoricoConsultas } from "./components/HistoricoConsultas.jsx";
 import dadosContrato from "./utils/contract.json";
 
 export default function App() {
-  const { conta, contrato, erro, loading, conectar, desconectar } = useWallet();
+  const { conta, materialChave, contrato, erro, loading, conectar, desconectar, nomeCarteira } = useWallet();
   const [aba, setAba] = useState("historico");
   const [chaveRecarga, setChaveRecarga] = useState(0);
 
@@ -37,7 +37,7 @@ export default function App() {
             </div>
           ) : (
             <button onClick={conectar} disabled={loading} style={s.btnPrimary}>
-              {loading ? "Conectando..." : "Conectar MetaMask"}
+              {loading ? "Conectando..." : `Conectar ${nomeCarteira}`}
             </button>
           )}
         </div>
@@ -75,7 +75,7 @@ export default function App() {
             </div>
 
             <button onClick={conectar} disabled={loading} style={s.btnHero}>
-              {loading ? "Conectando..." : "Conectar com MetaMask"}
+              {loading ? "Conectando..." : `Conectar com ${nomeCarteira}`}
             </button>
 
             <p style={s.contratoLink}>
@@ -113,6 +113,7 @@ export default function App() {
             {aba === "historico" && (
               <HistoricoConsultas
                 conta={conta}
+                materialChave={materialChave}
                 contrato={contrato}
                 chaveRecarga={chaveRecarga}
               />
@@ -120,6 +121,7 @@ export default function App() {
             {aba === "nova" && (
               <FormularioConsulta
                 conta={conta}
+                materialChave={materialChave}
                 contrato={contrato}
                 aoSalvar={aoSalvar}
               />

@@ -21,15 +21,21 @@ const SALT = new TextEncoder().encode("healthtracker_v1_salt_2024");
 const ITERACOES_PBKDF2 = 100_000; // quanto maior, mais seguro e mais lento
 
 /**
- * Deriva uma chave AES-256 a partir do endereço da wallet.
- * Cada wallet gera uma chave única — só o dono da wallet pode decifrar.
- * @private
+ * Deriva uma chave AES-256 a partir do "material de chave" da wallet.
+ *
+ * O material muda conforme a plataforma (ver hooks/useWallet.js):
+ *   - Site (GitHub Pages): o endereço da wallet, como na versão do hackathon.
+ *     Mantido assim para os registros já salvos no navegador continuarem legíveis.
+ *     Limitação conhecida: o endereço é público, então ele sozinho não é segredo.
+ *   - App Android: a assinatura de uma mensagem fixa feita pela wallet.
+ *     Só quem controla a chave privada consegue produzir essa assinatura,
+ *     então só o dono da wallet consegue decifrar.
  */
-async function derivarChave(enderecoWallet) {
-  // Importa o endereço como material para derivação
+export async function derivarChave(materialChave) {
+  // Importa o material (endereço ou assinatura) para derivação
   const material = await crypto.subtle.importKey(
     "raw",
-    new TextEncoder().encode(enderecoWallet.toLowerCase()),
+    new TextEncoder().encode(materialChave.toLowerCase()),
     { name: "PBKDF2" },
     false,         // não exportável
     ["deriveKey"]
@@ -53,11 +59,11 @@ async function derivarChave(enderecoWallet) {
 /**
  * Criptografa um objeto JavaScript.
  * @param {Object} dado          Objeto a criptografar (ex: dados da consulta)
- * @param {string} enderecoWallet Endereço da MetaMask do usuário
+ * @param {string} materialChave Material de chave da wallet (endereço no site, assinatura no app)
  * @returns {Promise<string>}    String base64 com IV + ciphertext
  */
-export async function encrypt(dado, enderecoWallet) {
-  const chave = await derivarChave(enderecoWallet);
+export async function encrypt(dado, materialChave) {
+  const chave = await derivarChave(materialChave);
 
   // IV = Initialization Vector: número aleatório único por operação
   // Necessário para que a mesma mensagem cifrada duas vezes gere resultados diferentes
@@ -82,11 +88,11 @@ export async function encrypt(dado, enderecoWallet) {
 /**
  * Descriptografa uma string produzida por encrypt().
  * @param {string} base64        String base64 cifrada
- * @param {string} enderecoWallet Endereço da MetaMask do usuário
+ * @param {string} materialChave Material de chave da wallet (endereço no site, assinatura no app)
  * @returns {Promise<Object>}    Objeto original descriptografado
  */
-export async function decrypt(base64, enderecoWallet) {
-  const chave = await derivarChave(enderecoWallet);
+export async function decrypt(base64, materialChave) {
+  const chave = await derivarChave(materialChave);
 
   // Converte base64 de volta para bytes
   const combinado = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
