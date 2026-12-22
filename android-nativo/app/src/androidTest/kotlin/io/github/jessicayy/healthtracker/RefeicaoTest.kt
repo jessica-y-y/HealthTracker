@@ -55,6 +55,7 @@ class RefeicaoTest {
         esperar("Tirar")
         tela.onNode(hasText("Registrar ", substring = true)).performClick()
         esperar("Repetir uma refeição recente")
+        tela.waitUntil(15_000) { tela.onAllNodesWithText("Desfazer").fetchSemanticsNodes().isEmpty() }
         tela.onAllNodesWithText("Repetir").onFirst().performScrollTo().performClick()
         tela.waitUntil(15_000) { runBlocking { repositorio.alimentos().first().size == 2 } }
 

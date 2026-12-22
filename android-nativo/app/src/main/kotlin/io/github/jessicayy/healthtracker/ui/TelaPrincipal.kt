@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -48,6 +49,7 @@ import io.github.jessicayy.healthtracker.nucleo.RegistroSono
 import io.github.jessicayy.healthtracker.nucleo.duracao
 import io.github.jessicayy.healthtracker.nucleo.formatoBr
 import io.github.jessicayy.healthtracker.nucleo.numero
+import kotlinx.coroutines.flow.collectLatest
 import java.time.LocalDate
 
 private enum class Aba(val rotulo: String, val icone: ImageVector) {
@@ -68,11 +70,14 @@ fun TelaPrincipal(modelo: PrincipalViewModel) {
     // Esta tela volta à composição a cada desbloqueio, então isto roda sempre que o app é aberto
     LaunchedEffect(Unit) { modelo.atualizarAoAbrir() }
     LaunchedEffect(modelo) {
-        modelo.mensagens.collect { mensagem ->
+        // collectLatest: a mensagem nova substitui a anterior, e "Desfazer" vale sempre para o último registro
+        modelo.mensagens.collectLatest { mensagem ->
             val resultado = barra.showSnackbar(
                 mensagem.texto,
                 actionLabel = if (mensagem.desfazer.isEmpty()) null else "Desfazer",
-                withDismissAction = mensagem.desfazer.isEmpty(),
+                withDismissAction = true,
+                // Sem isto, uma mensagem com ação ficaria na tela por tempo indefinido
+                duration = SnackbarDuration.Long,
             )
             if (resultado == SnackbarResult.ActionPerformed) modelo.apagar(mensagem.desfazer)
         }

@@ -13,11 +13,11 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -34,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,6 +47,7 @@ import io.github.jessicayy.healthtracker.nucleo.ItemRefeicao
 import io.github.jessicayy.healthtracker.nucleo.OpenFoodFacts
 import io.github.jessicayy.healthtracker.nucleo.Origem
 import io.github.jessicayy.healthtracker.nucleo.TipoRefeicao
+import io.github.jessicayy.healthtracker.nucleo.contar
 import io.github.jessicayy.healthtracker.nucleo.numero
 import java.time.LocalTime
 
@@ -53,6 +55,7 @@ import java.time.LocalTime
 @Composable
 fun TelaAdicionar(modelo: PrincipalViewModel, aoConcluir: () -> Unit) {
     val atividade = LocalActivity.current!!
+    val foco = LocalFocusManager.current
     val prato = remember { mutableStateListOf<ItemRefeicao>() }
     var consulta by rememberSaveable { mutableStateOf("") }
     var refeicao by rememberSaveable { mutableStateOf(TipoRefeicao.pelaHora(LocalTime.now().hour)) }
@@ -79,37 +82,59 @@ fun TelaAdicionar(modelo: PrincipalViewModel, aoConcluir: () -> Unit) {
             .addOnFailureListener { modelo.avisar("O leitor de código não está disponível agora. Tente de novo em instantes.") }
     }
 
+    // Tudo rola, menos o botão de registrar: ele precisa continuar ao alcance em tela pequena,
+    // com teclado aberto ou prato cheio.
     Column(Modifier.fillMaxSize().imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { TituloTela("Adicionar refeição") }
-            TextButton(onClick = aoConcluir) { Text("Fechar") }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TipoRefeicao.entries.forEach { FilterChip(refeicao == it, { refeicao = it }, { Text(it.rotulo) }) }
-            FilterChip(ontem, { ontem = !ontem }, { Text("Foi ontem") })
-        }
-        OutlinedTextField(
-            consulta, { consulta = it }, Modifier.fillMaxWidth(),
-            label = { Text("Buscar alimento") }, singleLine = true,
-        )
-        OutlinedButton(
-            onClick = {
-                if (consentimentos.any { it.finalidade == FinalidadeConsentimento.CONSULTA_DE_PRODUTO }) lerCodigo()
-                else pedindoAutorizacao = true
-            },
-            Modifier.fillMaxWidth(),
-        ) { Text("Ler código de barras") }
-
         LazyColumn(Modifier.weight(1f)) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { TituloTela("Adicionar refeição") }
+                    TextButton(onClick = aoConcluir) { Text("Fechar") }
+                }
+            }
+            item {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TipoRefeicao.entries.forEach { FilterChip(refeicao == it, { refeicao = it }, { Text(it.rotulo) }) }
+                    FilterChip(ontem, { ontem = !ontem }, { Text("Foi ontem") })
+                }
+            }
+            item(key = "busca") {
+                OutlinedTextField(
+                    consulta, { consulta = it }, Modifier.fillMaxWidth(),
+                    label = { Text("Buscar alimento") }, singleLine = true,
+                )
+            }
+            item {
+                OutlinedButton(
+                    onClick = {
+                        if (consentimentos.any { it.finalidade == FinalidadeConsentimento.CONSULTA_DE_PRODUTO }) lerCodigo()
+                        else pedindoAutorizacao = true
+                    },
+                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                ) { Text("Ler código de barras") }
+            }
+
             if (consulta.isBlank()) {
+                if (prato.isNotEmpty()) {
+                    item { Text("Nesta refeição", style = MaterialTheme.typography.titleSmall) }
+                    itemsIndexed(prato) { indice, item ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(item.nome + item.gramas?.let { ", ${numero(it)} g" }.orEmpty(), Modifier.weight(1f))
+                            TextButton(onClick = { prato.removeAt(indice) }) { Text("Tirar") }
+                        }
+                    }
+                }
                 if (recentes.isNotEmpty()) item { Text("Usados recentemente", style = MaterialTheme.typography.titleSmall) }
                 items(recentes) { item ->
                     Linha(item.nome, item.gramas?.let { "${numero(it)} g" }.orEmpty()) { prato += item }
                 }
             } else {
-                items(resultados, key = { it.chave }) { Linha(it.nome, it.categoria) { escolhido = it } }
+                items(resultados, key = { it.chave }) { alimento ->
+                    Linha(alimento.nome, alimento.categoria) { foco.clearFocus(); escolhido = alimento }
+                }
                 item {
                     Linha("Registrar \"${consulta.trim()}\" sem nutrientes", "Fica no histórico, mas não entra nas médias") {
+                        foco.clearFocus()
                         prato += ItemRefeicao(consulta.trim(), null, emptyMap(), Origem.MANUAL)
                         consulta = ""
                     }
@@ -118,17 +143,10 @@ fun TelaAdicionar(modelo: PrincipalViewModel, aoConcluir: () -> Unit) {
         }
 
         if (prato.isNotEmpty()) {
-            HorizontalDivider()
-            prato.forEachIndexed { indice, item ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(item.nome + item.gramas?.let { ", ${numero(it)} g" }.orEmpty(), Modifier.weight(1f), maxLines = 1)
-                    TextButton(onClick = { prato.removeAt(indice) }) { Text("Tirar") }
-                }
-            }
             Button(
                 onClick = { modelo.registrarRefeicao(prato.toList(), refeicao, ontem); aoConcluir() },
                 Modifier.fillMaxWidth(),
-            ) { Text("Registrar ${refeicao.rotulo.lowercase()}") }
+            ) { Text("Registrar ${refeicao.rotulo.lowercase()} (${contar(prato.size, "item", "itens")})") }
         }
     }
 

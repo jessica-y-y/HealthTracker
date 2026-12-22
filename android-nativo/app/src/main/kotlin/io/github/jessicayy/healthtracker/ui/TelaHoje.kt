@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -115,6 +117,8 @@ fun TelaHoje(modelo: PrincipalViewModel, aoAdicionar: () -> Unit, aoVerAvisos: (
             Text(if (minutos > 0) "Última noite: ${duracao(minutos / 60.0)}" else "Sem registro da última noite")
             OutlinedButton(onClick = { registrandoSono = true }) { Text("Registrar sono") }
         }
+        // Espaço para rolar o último bloco acima da mensagem de "Desfazer"
+        Spacer(Modifier.height(72.dp))
     }
     if (registrandoSono) DialogoSono(modelo) { registrandoSono = false }
 }

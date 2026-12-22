@@ -5,6 +5,7 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -109,6 +110,33 @@ class FluxoPrincipalTest {
         tela.onNode(hasText("Buscar alimento")).performTextInput("feijao carioca coz")
         esperar("Feijão, carioca, cozido")
         fotografar("adicionar")
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w320dp-h560dp-xhdpi")
+    fun pratoCheioEmTelaPequenaAindaPodeSerRegistrado() {
+        abrir()
+        tela.onNodeWithText("Adicionar refeição").performScrollTo().performClick()
+        repeat(8) { i ->
+            tela.onNode(hasText("Buscar alimento")).performTextInput("prato caseiro $i")
+            esperar("sem nutrientes")
+            tela.onNodeWithText("sem nutrientes", substring = true).performClick()
+            tela.waitForIdle()
+        }
+        fotografar("prato_cheio")
+        tela.onNodeWithText("Registrar ", substring = true).assertIsDisplayed().performClick()
+        tela.waitUntil(10_000) { runBlocking { repositorio.alimentos().first().size == 8 } }
+    }
+
+    @Test fun mensagemNovaSubstituiAAnteriorESomeSozinha() {
+        abrir()
+        tela.onNodeWithText("200 ml").performScrollTo().performClick()
+        esperar("200 ml de água registrados")
+        tela.onNodeWithText("500 ml").performScrollTo().performClick()
+        esperar("500 ml de água registrados")
+        tela.mainClock.advanceTimeBy(15_000)
+        tela.waitForIdle()
+        assertTrue(tela.onAllNodesWithText("Desfazer").fetchSemanticsNodes().isEmpty())
     }
 
     @Test fun situacaoDeRiscoEscondeAvisosAntigos() {
