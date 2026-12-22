@@ -7,6 +7,7 @@ import io.github.jessicayy.healthtracker.dados.Repositorio
 import io.github.jessicayy.healthtracker.seguranca.ChavePerdida
 import io.github.jessicayy.healthtracker.seguranca.Cofre
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -21,6 +22,7 @@ sealed interface EstadoSessao {
 
 class HealthTrackerApp : Application() {
     val cofre by lazy { Cofre(this) }
+    val escopo = MainScope()
     val http by lazy { OkHttpClient() }
 
     private var banco: Banco? = null

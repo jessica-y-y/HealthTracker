@@ -30,6 +30,7 @@ import io.github.jessicayy.healthtracker.nucleo.lerAte
 import io.github.jessicayy.healthtracker.saude.LeitorHealthConnect
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +41,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -210,7 +212,14 @@ class PrincipalViewModel(private val app: HealthTrackerApp, private val reposito
         repositorio.atualizarAlertas()
     }
 
-    fun apagarTudo() = viewModelScope.launch { app.apagarTudo() }
+    /** Roda fora deste modelo, porque ele mesmo precisa ser encerrado antes de o banco fechar. */
+    fun apagarTudo() = app.escopo.launch {
+        encerrar()
+        app.apagarTudo()
+    }
+
+    /** Cancela e espera as leituras em andamento: fechar o banco no meio de uma delas derruba o app. */
+    suspend fun encerrar() = viewModelScope.coroutineContext.job.cancelAndJoin()
 
     // Backup
 

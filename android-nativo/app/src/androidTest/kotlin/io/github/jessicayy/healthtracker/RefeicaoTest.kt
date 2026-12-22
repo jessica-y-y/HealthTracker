@@ -31,7 +31,10 @@ class RefeicaoTest {
     private val app get() = tela.activity.application as HealthTrackerApp
     private val banco by lazy { app.deleteDatabase(NOME); Banco.abrir(app, ByteArray(32) { 1 }, NOME) }
 
+    private lateinit var modelo: PrincipalViewModel
+
     @After fun fechar() {
+        runBlocking { modelo.encerrar() }
         banco.close()
         app.deleteDatabase(NOME)
     }
@@ -41,7 +44,7 @@ class RefeicaoTest {
 
     @Test fun registraPelaTacoERepete() {
         val repositorio = Repositorio(banco)
-        val modelo = PrincipalViewModel(app, repositorio)
+        modelo = PrincipalViewModel(app, repositorio)
         tela.setContent { TemaHealthTracker { Surface { TelaPrincipal(modelo) } } }
 
         tela.onNodeWithText("Adicionar refeição").performScrollTo().performClick()

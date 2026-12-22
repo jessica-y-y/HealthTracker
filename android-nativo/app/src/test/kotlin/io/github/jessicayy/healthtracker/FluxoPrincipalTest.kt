@@ -1,6 +1,7 @@
 package io.github.jessicayy.healthtracker
 
 import android.graphics.Bitmap
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -25,6 +26,7 @@ import io.github.jessicayy.healthtracker.ui.PrincipalViewModel
 import io.github.jessicayy.healthtracker.ui.TelaPrincipal
 import io.github.jessicayy.healthtracker.ui.TemaHealthTracker
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -33,6 +35,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -53,6 +56,7 @@ class FluxoPrincipalTest {
     private val app = ApplicationProvider.getApplicationContext<HealthTrackerApp>()
     private lateinit var banco: Banco
     private lateinit var repositorio: Repositorio
+    private lateinit var modelo: PrincipalViewModel
 
     @Before fun preparar() {
         banco = Room.inMemoryDatabaseBuilder(app, Banco::class.java).build()
@@ -60,10 +64,19 @@ class FluxoPrincipalTest {
         runBlocking { repositorio.salvarPerfil(Perfil(FaixaEtaria.DE_31_A_50, SexoReferencia.FEMININO)) }
     }
 
-    @After fun fechar() = banco.close()
+    @After fun fechar() {
+        val fim = app.escopo.launch { modelo.encerrar() }
+        val limite = System.currentTimeMillis() + 5_000
+        while (!fim.isCompleted && System.currentTimeMillis() < limite) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+        assertTrue("As leituras do banco não terminaram", fim.isCompleted)
+        banco.close()
+    }
 
     private fun abrir() {
-        val modelo = PrincipalViewModel(app, repositorio)
+        modelo = PrincipalViewModel(app, repositorio)
         tela.setContent { TemaHealthTracker { Surface { TelaPrincipal(modelo) } } }
         tela.waitForIdle()
     }

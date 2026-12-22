@@ -63,6 +63,10 @@ jobs:
           target: google_apis
           working-directory: android-nativo
           script: ./gradlew :app:connectedDebugAndroidTest
+      - name: Mostra as falhas no log
+        if: failure()
+        run: |
+          find android-nativo/app/build/outputs/androidTest-results -name '*.xml' -exec grep -hE -A 12 '<testcase|<failure' {} + | head -200 || true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
